@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="VYRA — AI-powered meeting and real-time collaboration workspace. Meet. Collaborate. Execute.">
+  <title>VYRA — Meet. Collaborate. Execute.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/layout.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/pages.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div id="app" class="vyra-root">
+    <div class="boot-screen">
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <p>Initializing VYRA Workspace...</p>
+    </div>
+  </div>
+
+  <!-- Centralized accessible live regions -->
+  <div id="toast-region" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  <div id="live-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <div id="live-alert" class="visually-hidden" role="alert" aria-atomic="true"></div>
+
+  <!-- Reusable Native Modal Dialog -->
+  <dialog id="vyra-modal" class="vyra-dialog" closedby="any" aria-labelledby="vyra-modal-title">
+    <div class="vyra-dialog-header">
+      <h1 id="vyra-modal-title" class="vyra-dialog-title">Modal</h1>
+      <button type="button" class="btn-icon" id="vyra-modal-close" aria-label="Close dialog">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div id="vyra-modal-body" class="vyra-dialog-body"></div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
