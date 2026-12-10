@@ -1,4 +1,5 @@
 import { apiRequest } from './core/api.js';
+import { startOpeningExperience } from './components/OpeningExperience.js';
 import { createRouter } from './core/router.js';
 import { setState } from './core/store.js';
 import { getSupabaseClient, loadRuntimeConfig } from './core/supabase.js';
@@ -53,6 +54,7 @@ async function bootstrapSession() {
 }
 
 async function init() {
+  const opening = startOpeningExperience();
   await loadRuntimeConfig();
   await bootstrapSession();
   setState({ ready: true });
@@ -87,6 +89,7 @@ async function init() {
   ]);
 
   await router.start();
+  await opening.markAppReady();
 }
 
 init();

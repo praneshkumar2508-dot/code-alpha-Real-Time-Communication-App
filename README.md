@@ -102,6 +102,8 @@ Conventional video-conferencing tools stop at audio, video, and ephemeral chat:
 - **Meeting History & Profile Settings ([history.routes.js](./backend/src/routes/history.routes.js), [profile.routes.js](./backend/src/routes/profile.routes.js), [ProfilePage.js](./frontend/src/pages/ProfilePage.js)):**
   - Full-text client/server search and status filtering across archived meetings, summaries, decisions, files, whiteboard snapshots, and synced TeamFlow tasks.
   - Editable profile details and default mic/camera/transcription consent preferences.
+- **Swiss Modern Cinematic Opening Sequence ([OpeningExperience.js](./frontend/src/components/OpeningExperience.js), [vyra-opening-hero.webp](./frontend/public/vyra-opening-hero.webp)):**
+  - Non-blocking `~3.4s` studio orbital opening animation displayed once per fresh browser session (`sessionStorage`), with a keyboard-accessible **Skip intro** button, `Escape` shortcut, reduced-motion support, and smooth transition into the ready dashboard.
 
 ---
 
@@ -216,12 +218,14 @@ code-alpha-Real-Time-Communication-App/
 │   ├── package.json
 │   └── package-lock.json
 ├── frontend/
+│   ├── public/              # vyra-opening-hero.webp, vyra-opening-hero.jpg
 │   ├── src/
-│   │   ├── components/      # Icons.js, Layout.js, LiveSubtitles.js, Modal.js, RoomChatAndFiles.js, RoomIntelligence.js, Whiteboard.js
+│   │   ├── components/      # Icons.js, Layout.js, LiveSubtitles.js, Modal.js, OpeningExperience.js, RoomChatAndFiles.js, RoomIntelligence.js, Whiteboard.js
 │   │   ├── core/            # api.js, languages.js, mediaTransport.js, router.js, sanitize.js, socket.js, store.js, supabase.js, toast.js
 │   │   ├── pages/           # Landing, Login, Register, ForgotPassword, ResetPassword, OAuthCallback, Dashboard, CreateJoin, MeetingRoom, Projects, Walkthrough, Report, History, TeamFlow, Profile
 │   │   ├── styles/          # tokens.css, base.css, layout.css, components.css, pages.css
 │   │   └── main.js
+│   ├── tests/               # opening.test.js
 │   ├── .env.example
 │   ├── index.html
 │   ├── package.json
@@ -248,7 +252,8 @@ code-alpha-Real-Time-Communication-App/
 | **Backend Tests** | [phase1.test.js](./backend/tests/phase1.test.js) · [phase2.test.js](./backend/tests/phase2.test.js) · [phase3.test.js](./backend/tests/phase3.test.js) · [phase4.test.js](./backend/tests/phase4.test.js) · [phase5.test.js](./backend/tests/phase5.test.js) · [phase6.test.js](./backend/tests/phase6.test.js) · [auth_whiteboard.test.js](./backend/tests/auth_whiteboard.test.js) · [language_walkthrough.test.js](./backend/tests/language_walkthrough.test.js) |
 | **Frontend Core** | [index.html](./frontend/index.html) · [main.js](./frontend/src/main.js) · [router.js](./frontend/src/core/router.js) · [api.js](./frontend/src/core/api.js) · [languages.js](./frontend/src/core/languages.js) · [supabase.js](./frontend/src/core/supabase.js) · [socket.js](./frontend/src/core/socket.js) · [store.js](./frontend/src/core/store.js) · [mediaTransport.js](./frontend/src/core/mediaTransport.js) · [sanitize.js](./frontend/src/core/sanitize.js) · [toast.js](./frontend/src/core/toast.js) |
 | **Frontend Pages** | [LandingPage.js](./frontend/src/pages/LandingPage.js) · [LoginPage.js](./frontend/src/pages/LoginPage.js) · [RegisterPage.js](./frontend/src/pages/RegisterPage.js) · [ForgotPasswordPage.js](./frontend/src/pages/ForgotPasswordPage.js) · [ResetPasswordPage.js](./frontend/src/pages/ResetPasswordPage.js) · [OAuthCallbackPage.js](./frontend/src/pages/OAuthCallbackPage.js) · [DashboardPage.js](./frontend/src/pages/DashboardPage.js) · [CreateJoinPage.js](./frontend/src/pages/CreateJoinPage.js) · [MeetingRoomPage.js](./frontend/src/pages/MeetingRoomPage.js) · [ProjectsPage.js](./frontend/src/pages/ProjectsPage.js) · [WalkthroughPage.js](./frontend/src/pages/WalkthroughPage.js) · [ReportPage.js](./frontend/src/pages/ReportPage.js) · [HistoryPage.js](./frontend/src/pages/HistoryPage.js) · [TeamFlowPage.js](./frontend/src/pages/TeamFlowPage.js) · [ProfilePage.js](./frontend/src/pages/ProfilePage.js) |
-| **Frontend Components & CSS** | [Layout.js](./frontend/src/components/Layout.js) · [Whiteboard.js](./frontend/src/components/Whiteboard.js) · [LiveSubtitles.js](./frontend/src/components/LiveSubtitles.js) · [RoomChatAndFiles.js](./frontend/src/components/RoomChatAndFiles.js) · [RoomIntelligence.js](./frontend/src/components/RoomIntelligence.js) · [Modal.js](./frontend/src/components/Modal.js) · [Icons.js](./frontend/src/components/Icons.js) · [tokens.css](./frontend/src/styles/tokens.css) · [base.css](./frontend/src/styles/base.css) · [layout.css](./frontend/src/styles/layout.css) · [components.css](./frontend/src/styles/components.css) · [pages.css](./frontend/src/styles/pages.css) |
+| **Frontend Components & CSS** | [Layout.js](./frontend/src/components/Layout.js) · [OpeningExperience.js](./frontend/src/components/OpeningExperience.js) · [Whiteboard.js](./frontend/src/components/Whiteboard.js) · [LiveSubtitles.js](./frontend/src/components/LiveSubtitles.js) · [RoomChatAndFiles.js](./frontend/src/components/RoomChatAndFiles.js) · [RoomIntelligence.js](./frontend/src/components/RoomIntelligence.js) · [Modal.js](./frontend/src/components/Modal.js) · [Icons.js](./frontend/src/components/Icons.js) · [tokens.css](./frontend/src/styles/tokens.css) · [base.css](./frontend/src/styles/base.css) · [layout.css](./frontend/src/styles/layout.css) · [components.css](./frontend/src/styles/components.css) · [pages.css](./frontend/src/styles/pages.css) |
+| **Frontend Assets & Tests** | [vyra-opening-hero.webp](./frontend/public/vyra-opening-hero.webp) · [vyra-opening-hero.jpg](./frontend/public/vyra-opening-hero.jpg) · [opening.test.js](./frontend/tests/opening.test.js) |
 | **Database, Docs & Deploy** | [001_vyra_schema.sql](./supabase/migrations/001_vyra_schema.sql) · [002_grants.sql](./supabase/migrations/002_grants.sql) · [003_auth_security.sql](./supabase/migrations/003_auth_security.sql) · [004_language_and_walkthrough.sql](./supabase/migrations/004_language_and_walkthrough.sql) · [supabase/README.md](./supabase/README.md) · [DEPLOYMENT.md](./docs/DEPLOYMENT.md) · [SECURITY.md](./docs/SECURITY.md) · [render.yaml](./render.yaml) · [vercel.json](./frontend/vercel.json) · [vite.config.js](./frontend/vite.config.js) · [.gitignore](./.gitignore) |
 
 ---
