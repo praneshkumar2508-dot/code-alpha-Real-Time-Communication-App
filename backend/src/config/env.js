@@ -88,8 +88,17 @@ export const env = {
   translationApiUrl: normalizeUrl(process.env.TRANSLATION_API_URL || ''),
   translationApiKey: (process.env.TRANSLATION_API_KEY || '').trim(),
 
-  teamflowDefaultBaseUrl: (process.env.TEAMFLOW_DEFAULT_BASE_URL || 'http://127.0.0.1:8000').trim()
+  teamflowDefaultBaseUrl: (
+    process.env.TEAMFLOW_DEFAULT_BASE_URL ||
+    (process.env.NODE_ENV === 'production' ? '' : 'http://127.0.0.1:8000')
+  ).trim()
 };
+
+export function isCorsOriginAllowed(origin) {
+  if (!origin) return true;
+  const normalized = normalizeUrl(origin);
+  return env.corsOrigins.includes(normalized) || env.corsOrigins.includes('*');
+}
 
 export function resolveFrontendUrl(req = null) {
   const requestOrigin = normalizeUrl(req?.headers?.origin || '');

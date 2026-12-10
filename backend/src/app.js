@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { env, isCorsOriginAllowed } from './config/env.js';
 import { generalLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import healthRoutes from './routes/health.routes.js';
@@ -32,8 +32,7 @@ export function createApp() {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin) return callback(null, true);
-        if (env.corsOrigins.includes(origin) || env.corsOrigins.includes('*')) {
+        if (isCorsOriginAllowed(origin)) {
           return callback(null, true);
         }
         return callback(new Error(`Origin ${origin} is not allowed by CORS`));

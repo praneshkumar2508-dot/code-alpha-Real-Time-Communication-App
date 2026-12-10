@@ -69,7 +69,19 @@ export function renderTeamFlowPage() {
                        <form id="tf-connect-form" class="form-stack">
                          <div class="field">
                            <label for="tf-base-url">TeamFlow AI Backend URL</label>
-                           <input type="url" id="tf-base-url" value="${escapeHtml(conn?.teamflow_base_url || statusRes.defaultBaseUrl || 'http://127.0.0.1:8000')}" required>
+                           <input
+                             type="url"
+                             id="tf-base-url"
+                             placeholder="https://your-teamflow-backend.onrender.com"
+                             value="${escapeHtml(
+                               conn?.teamflow_base_url ||
+                                 statusRes.defaultBaseUrl ||
+                                 (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                                   ? 'http://127.0.0.1:8000'
+                                   : '')
+                             )}"
+                             required
+                           >
                          </div>
                          <div class="field">
                            <label for="tf-email">TeamFlow AI Email</label>

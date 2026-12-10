@@ -540,7 +540,9 @@ router.get('/google', authLimiter, (req, res, next) => {
 
 router.get('/google/callback', authLimiter, async (req, res) => {
   const clearCookie = () => {
-    res.clearCookie('vyra_oauth_nonce', { path: '/api/auth/google' });
+    const opts = getOAuthCookieOptions(req);
+    delete opts.maxAge;
+    res.clearCookie('vyra_oauth_nonce', opts);
   };
 
   const redirectToLoginError = (code, message) => {
