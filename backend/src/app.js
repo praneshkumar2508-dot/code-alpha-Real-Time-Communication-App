@@ -15,6 +15,8 @@ import whiteboardRoutes from './routes/whiteboard.routes.js';
 import intelligenceRoutes from './routes/intelligence.routes.js';
 import teamflowRoutes from './routes/teamflow.routes.js';
 import historyRoutes from './routes/history.routes.js';
+import projectsRoutes from './routes/projects.routes.js';
+import walkthroughRoutes from './routes/walkthrough.routes.js';
 
 export function createApp() {
   const app = express();
@@ -57,6 +59,8 @@ export function createApp() {
   app.use('/api/meetings', intelligenceRoutes);
   app.use('/api/teamflow', teamflowRoutes);
   app.use('/api/history', historyRoutes);
+  app.use('/api/projects', projectsRoutes);
+  app.use('/api/walkthrough', walkthroughRoutes);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

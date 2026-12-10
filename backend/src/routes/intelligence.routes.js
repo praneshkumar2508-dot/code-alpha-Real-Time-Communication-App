@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { getSupabaseAdmin } from '../config/supabase.js';
@@ -6,6 +7,11 @@ import { aiLimiter } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
 import { generateMeetingIntelligence } from '../services/ai.service.js';
 import { assertMeetingMember } from '../services/meeting.service.js';
+import {
+  SUPPORTED_LANGUAGES,
+  isTranslationConfigured,
+  translateText
+} from '../services/translation.service.js';
 
 const router = Router();
 
@@ -41,8 +47,42 @@ const updateActionItemSchema = z.object({
 
 const updateDecisionSchema = z.object({
   title: z.string().trim().min(2).max(200).optional(),
+  description: z.string().trim().max(1500).optional(),
   rationale: z.string().trim().max(1500).optional(),
+  responsible_person: z.string().trim().max(120).optional(),
+  decision_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   status: z.enum(['suggested', 'confirmed']).optional()
+});
+
+const createDecisionSchema = z.object({
+  title: z.string().trim().min(2, 'Decision title must be at least 2 characters.').max(200),
+  description: z.string().trim().max(1500).optional().default(''),
+  rationale: z.string().trim().max(1500).optional().default(''),
+  decided_by: z.string().trim().max(120).optional().default(''),
+  responsible_person: z.string().trim().max(120).optional().default(''),
+  decision_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  status: z.enum(['suggested', 'confirmed']).optional().default('confirmed')
+});
+
+const translateSchema = z.object({
+  text: z.string().trim().min(1, 'Text is required.').max(2000),
+  sourceLang: z.string().trim().min(2).max(10),
+  targetLang: z.string().trim().min(2).max(10)
+});
+
+const subtitleUtteranceSchema = z.object({
+  text: z.string().trim().min(1, 'Speech text is required.').max(2000),
+  sourceLang: z.string().trim().min(2).max(10).default('en'),
+  targetLang: z.string().trim().min(2).max(10).default('en'),
+  persist: z.boolean().optional().default(false),
+  timestamp_ms: z.number().int().min(0).optional().default(0)
+});
+
+router.get('/languages', requireAuth, (_req, res) => {
+  res.json({
+    languages: SUPPORTED_LANGUAGES,
+    translationConfigured: isTranslationConfigured()
+  });
 });
 
 router.patch('/:id/consent', requireAuth, validateBody(consentSchema), async (req, res, next) => {
@@ -304,6 +344,129 @@ router.post('/:id/intelligence/generate', requireAuth, aiLimiter, async (req, re
       summary,
       decisions: decisions || [],
       actionItems: actionItems || []
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/decisions', requireAuth, validateBody(createDecisionSchema), async (req, res, next) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { participant } = await assertMeetingMember(req.params.id, req.user.id);
+    const defaultActor = participant?.display_name || req.profile?.display_name || req.user.email || 'Team';
+
+    const { data, error } = await supabase
+      .from('meeting_decisions')
+      .insert({
+        meeting_id: req.params.id,
+        title: req.body.title,
+        description: req.body.description,
+        rationale: req.body.rationale,
+        decided_by: req.body.decided_by || defaultActor,
+        responsible_person: req.body.responsible_person || defaultActor,
+        decision_date: req.body.decision_date || new Date().toISOString().slice(0, 10),
+        source: 'manual',
+        status: req.body.status,
+        created_by: req.user.id
+      })
+      .select('*')
+      .single();
+
+    if (error) throw new HttpError(400, 'DECISION_CREATE_FAILED', error.message);
+    res.status(201).json({ decision: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/translate', requireAuth, validateBody(translateSchema), async (req, res, next) => {
+  try {
+    await assertMeetingMember(req.params.id, req.user.id);
+    const result = await translateText({
+      text: req.body.text,
+      sourceLang: req.body.sourceLang,
+      targetLang: req.body.targetLang
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/subtitles', requireAuth, validateBody(subtitleUtteranceSchema), async (req, res, next) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { meeting, participant } = await assertMeetingMember(req.params.id, req.user.id);
+    const speakerName = participant?.display_name || req.profile?.display_name || req.user.email || 'Speaker';
+
+    let translatedText = null;
+    let translationProvider = null;
+    let translationError = null;
+
+    try {
+      const translated = await translateText({
+        text: req.body.text,
+        sourceLang: req.body.sourceLang,
+        targetLang: req.body.targetLang
+      });
+      translatedText = translated.translatedText;
+      translationProvider = translated.provider;
+    } catch (err) {
+      // Preserve original transcription even when translation credentials are missing or upstream fails
+      translationError = {
+        code: err.code || 'TRANSLATION_FAILED',
+        message: err.message
+      };
+    }
+
+    const canPersistTranscript =
+      req.body.persist === true &&
+      meeting.transcription_enabled &&
+      (!meeting.recording_consent_required || Boolean(participant?.transcription_consent));
+
+    let savedSegment = null;
+    if (canPersistTranscript) {
+      const { data: seg } = await supabase
+        .from('transcript_segments')
+        .insert({
+          meeting_id: meeting.id,
+          speaker_id: req.user.id,
+          speaker_name: speakerName,
+          text: req.body.text,
+          source_lang: req.body.sourceLang,
+          target_lang: req.body.targetLang,
+          translated_text: translatedText,
+          is_bookmarked: false,
+          timestamp_ms: req.body.timestamp_ms
+        })
+        .select('*')
+        .single();
+      if (seg) {
+        savedSegment = seg;
+        req.app.get('io')?.to(`meeting:${meeting.id}`).emit('intel:transcript', seg);
+      }
+    }
+
+    const utterance = {
+      id: savedSegment?.id || crypto.randomUUID(),
+      meetingId: meeting.id,
+      speakerId: req.user.id,
+      speakerName,
+      originalText: req.body.text,
+      sourceLang: req.body.sourceLang,
+      translations: translatedText ? { [req.body.targetLang]: translatedText } : {},
+      provider: translationProvider,
+      translationError,
+      timestamp_ms: req.body.timestamp_ms,
+      createdAt: savedSegment?.created_at || new Date().toISOString()
+    };
+
+    req.app.get('io')?.to(`meeting:${meeting.id}`).emit('subtitle:utterance', utterance);
+
+    res.status(201).json({
+      utterance,
+      persistedToTranscript: Boolean(savedSegment)
     });
   } catch (err) {
     next(err);

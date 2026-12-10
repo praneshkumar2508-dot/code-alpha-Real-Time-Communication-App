@@ -9,7 +9,8 @@
 - **PostgreSQL Row Level Security (RLS)**: All database tables in [001_vyra_schema.sql](../supabase/migrations/001_vyra_schema.sql) enable RLS and restrict access to authenticated meeting members (`public.is_meeting_member()`), hosts, or record owners.
 
 ## 2. Secrets & Credential Isolation
-- `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `LIVEKIT_API_SECRET`, `GEMINI_API_KEY`, and `OPENAI_API_KEY` reside strictly in `backend/.env` and are **never** returned by `/api/config` or bundled into `frontend/`.
+- `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `LIVEKIT_API_SECRET`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`, and `TRANSLATION_API_KEY` reside strictly in `backend/.env` and are **never** returned by `/api/config` or bundled into `frontend/`.
+- **Live Language Subtitles Privacy**: Microphone speech recognition is only activated when explicitly requested by the participant, audio processing status is visibly badged, raw audio is never recorded or stored, and transcript persistence requires explicit user opt-in plus host meeting transcription consent.
 - **TeamFlow AI Integration**: User passwords entered to authorize TeamFlow AI are forwarded over the backend to TeamFlow's `/api/v1/auth/login/json` endpoint to obtain a TeamFlow JWT and are **never stored**. The returned TeamFlow JWT is encrypted at rest in `teamflow_connections.encrypted_access_token` using **AES-256-GCM** (`ENCRYPTION_KEY`) before database storage.
 - **SSRF Guard**: TeamFlow base URLs are validated to require `http:`/`https:` and reject cloud instance metadata endpoints (`169.254.169.254`, `metadata.google.internal`).
 

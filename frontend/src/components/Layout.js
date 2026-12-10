@@ -40,6 +40,8 @@ export function renderAppShell(currentPath, mainHtml, navigate) {
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', iconName: 'home' },
     { href: '/meetings', label: 'Create / Join', iconName: 'video' },
+    { href: '/projects', label: 'Projects & Tasks', iconName: 'folder' },
+    { href: '/walkthrough', label: 'Campus Connect AI', iconName: 'compass' },
     { href: '/history', label: 'Meeting History', iconName: 'history' },
     { href: '/teamflow', label: 'TeamFlow AI', iconName: 'layers' },
     { href: '/profile', label: 'Profile & Settings', iconName: 'user' }

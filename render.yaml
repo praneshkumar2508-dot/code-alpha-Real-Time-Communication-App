@@ -59,5 +59,13 @@ services:
         value: gemini
       - key: GEMINI_API_KEY
         sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GOOGLE_TRANSLATE_API_KEY
+        sync: false
+      - key: TRANSLATION_API_URL
+        sync: false
+      - key: TRANSLATION_API_KEY
+        sync: false
       - key: TEAMFLOW_DEFAULT_BASE_URL
         sync: false

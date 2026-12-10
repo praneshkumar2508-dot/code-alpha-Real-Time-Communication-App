@@ -112,12 +112,20 @@ export function mountRoomIntelligence({ panel, meetingId, socket, isHost, initia
     recognizing = false;
     speechBtn.textContent = 'Start Live Captions';
     if (recognition) {
-      try {
-        recognition.stop();
-      } catch {
-        // Ignore
-      }
+      const rec = recognition;
       recognition = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        rec.abort();
+      } catch {
+        try {
+          rec.stop();
+        } catch {
+          // Ignore
+        }
+      }
     }
   };
 
@@ -170,6 +178,8 @@ export function mountRoomIntelligence({ panel, meetingId, socket, isHost, initia
       showToast('Browser speech recognition is unavailable here. Use Meeting Notes below to capture points.', 'warning');
       return;
     }
+
+    window.dispatchEvent(new CustomEvent('vyra:speech-active', { detail: { source: 'room-intelligence' } }));
 
     recognition = new SpeechRec();
     recognition.continuous = true;
@@ -266,11 +276,19 @@ export function mountRoomIntelligence({ panel, meetingId, socket, isHost, initia
     if (!transcriptionEnabled) stopSpeech();
   };
 
+  const onOtherSpeechActive = (ev) => {
+    if (ev?.detail?.source && ev.detail.source !== 'room-intelligence' && recognizing) {
+      stopSpeech();
+    }
+  };
+  window.addEventListener('vyra:speech-active', onOtherSpeechActive);
+
   socket?.on('intel:transcript', onTranscript);
   socket?.on('intel:note', onNote);
   socket?.on('intel:transcription-toggled', onTxToggled);
 
   return () => {
+    window.removeEventListener('vyra:speech-active', onOtherSpeechActive);
     stopSpeech();
     socket?.off('intel:transcript', onTranscript);
     socket?.off('intel:note', onNote);

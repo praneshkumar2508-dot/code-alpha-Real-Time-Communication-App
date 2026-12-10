@@ -14,7 +14,9 @@ import { renderCreateJoinPage } from './pages/CreateJoinPage.js';
 import { renderMeetingRoomPage } from './pages/MeetingRoomPage.js';
 import { renderReportPage } from './pages/ReportPage.js';
 import { renderHistoryPage } from './pages/HistoryPage.js';
+import { renderProjectsPage } from './pages/ProjectsPage.js';
 import { renderTeamFlowPage } from './pages/TeamFlowPage.js';
+import { renderWalkthroughPage } from './pages/WalkthroughPage.js';
 
 async function bootstrapSession() {
   const supabase = getSupabaseClient();
@@ -73,6 +75,9 @@ async function init() {
     { pattern: /^\/dashboard$/, protected: true, render: renderDashboardPage },
     { pattern: /^\/meetings$/, protected: true, render: renderCreateJoinPage },
     { pattern: /^\/join$/, protected: true, render: renderCreateJoinPage },
+    { pattern: /^\/projects$/, protected: true, render: renderProjectsPage },
+    { pattern: /^\/projects\/(?<id>[^/]+)$/, protected: true, render: renderProjectsPage },
+    { pattern: /^\/walkthrough$/, protected: true, render: renderWalkthroughPage },
     { pattern: /^\/room\/(?<id>[^/]+)$/, protected: true, render: renderMeetingRoomPage },
     { pattern: /^\/reports\/(?<id>[^/]+)$/, protected: true, render: renderReportPage },
     { pattern: /^\/history$/, protected: true, render: renderHistoryPage },

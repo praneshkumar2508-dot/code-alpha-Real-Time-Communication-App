@@ -92,22 +92,33 @@ export function renderReportPage({ params }) {
                   : `<ul class="meeting-list">
                       ${decisions
                         .map(
-                          (d) => `
+                          (d) => {
+                            const isConfirmed = String(d.status || '').toLowerCase() === 'confirmed';
+                            return `
                             <li class="meeting-row">
                               <div>
                                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                                   <strong>${escapeHtml(d.title)}</strong>
-                                  <span class="badge ${d.status === 'confirmed' ? 'badge-success' : 'badge-warning'}">${escapeHtml(d.status)}</span>
+                                  <span class="badge ${isConfirmed ? 'badge-success' : 'badge-warning'}">${escapeHtml(d.status)}</span>
                                 </div>
-                                ${d.rationale ? `<p class="text-secondary" style="font-size: 0.88rem; margin-top: 0.3rem;">${escapeHtml(d.rationale)}</p>` : ''}
+                                ${d.description ? `<p class="text-secondary" style="font-size: 0.88rem; margin-top: 0.25rem;">${escapeHtml(d.description)}</p>` : ''}
+                                ${d.rationale ? `<p class="text-secondary" style="font-size: 0.86rem; margin-top: 0.25rem;"><strong>Reason:</strong> ${escapeHtml(d.rationale)}</p>` : ''}
+                                ${
+                                  d.responsible_person || d.decided_by || d.decision_date
+                                    ? `<div class="text-muted" style="font-size: 0.78rem; margin-top: 0.25rem;">
+                                        Responsible: ${escapeHtml(d.responsible_person || d.decided_by || 'Team')}${d.decision_date ? ` · Date: ${escapeHtml(d.decision_date)}` : ''}
+                                      </div>`
+                                    : ''
+                                }
                               </div>
                               ${
-                                d.status !== 'confirmed'
+                                !isConfirmed
                                   ? `<button type="button" class="btn btn-secondary btn-sm" data-confirm-decision="${escapeHtml(d.id)}">Confirm Decision</button>`
                                   : ''
                               }
                             </li>
-                          `
+                          `;
+                          }
                         )
                         .join('')}
                     </ul>`
@@ -267,7 +278,14 @@ export function renderReportPage({ params }) {
                       ${transcripts
                         .map(
                           (t) => `<li class="meeting-row" style="padding: 0.65rem 0.85rem;">
-                            <div><strong>${escapeHtml(t.speaker_name)}</strong>: ${escapeHtml(t.text)}</div>
+                            <div>
+                              <strong>${escapeHtml(t.speaker_name)}</strong>: ${escapeHtml(t.text)}
+                              ${
+                                t.translated_text && t.target_lang
+                                  ? `<div class="text-muted" style="font-size: 0.82rem; margin-top: 0.2rem;">Translated (${escapeHtml(t.target_lang.toUpperCase())}): ${escapeHtml(t.translated_text)}</div>`
+                                  : ''
+                              }
+                            </div>
                             ${t.is_bookmarked ? '<span class="badge badge-warning">Bookmark</span>' : ''}
                           </li>`
                         )

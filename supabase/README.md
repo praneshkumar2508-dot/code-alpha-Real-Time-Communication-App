@@ -1,7 +1,11 @@
 # VYRA Supabase Setup
 
 1. Create a Supabase project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** in your Supabase dashboard and run [001_vyra_schema.sql](./migrations/001_vyra_schema.sql).
+2. Open the **SQL Editor** in your Supabase dashboard and run all migrations in order:
+   - [001_vyra_schema.sql](./migrations/001_vyra_schema.sql)
+   - [002_grants.sql](./migrations/002_grants.sql)
+   - [003_auth_security.sql](./migrations/003_auth_security.sql)
+   - [004_language_and_walkthrough.sql](./migrations/004_language_and_walkthrough.sql)
 3. In **Authentication -> Providers -> Email**, keep Email/Password enabled.
    - For local development convenience, you may optionally disable "Confirm email" under **Authentication -> Providers -> Email** if you want instant login after signup; VYRA handles both email-confirmed and confirmation-required flows cleanly.
 4. In **Project Settings -> API**, copy:

@@ -56,7 +56,7 @@ router.get('/', requireAuth, async (req, res, next) => {
       }
     }
 
-    const allMeetings = Array.from(meetingMap.values());
+    const allMeetings = Array.from(meetingMap.values()).filter((m) => !m.is_walkthrough);
     const upcomingMeetings = allMeetings
       .filter((m) => m.status === 'active' || m.status === 'scheduled')
       .sort((a, b) => {

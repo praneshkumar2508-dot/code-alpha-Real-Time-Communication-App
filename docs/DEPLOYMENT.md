@@ -8,6 +8,7 @@ VYRA separates its static frontend (Vercel), real-time Node.js + Socket.io backe
    - `supabase/migrations/001_vyra_schema.sql`
    - `supabase/migrations/002_grants.sql`
    - `supabase/migrations/003_auth_security.sql`
+   - `supabase/migrations/004_language_and_walkthrough.sql`
 3. Confirm the `vyra-meeting-assets` private bucket exists under **Storage**.
 4. Copy `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -50,6 +51,7 @@ VYRA sends single-use password reset links from the backend via **Resend** (HTTP
    - `EMAIL_PROVIDER`, `EMAIL_FROM`, and `RESEND_API_KEY` (or `SMTP_*`)
    - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
    - `AI_PROVIDER=gemini` (or `openai`) + `GEMINI_API_KEY` (or `OPENAI_API_KEY`)
+   - Live Language Bridge Translation (configure at least one): `GOOGLE_TRANSLATE_API_KEY`, `TRANSLATION_API_URL` (+ optional `TRANSLATION_API_KEY`), `GEMINI_API_KEY`, or `OPENAI_API_KEY`
    - `TEAMFLOW_DEFAULT_BASE_URL=https://<your-teamflow-backend>.onrender.com`
 3. Render automatically terminates HTTPS and supports WebSocket upgrades (`wss://`) for Socket.io.
 

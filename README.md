@@ -12,22 +12,24 @@
 4. [Real-World Usage Workflow](#4-real-world-usage-workflow)
 5. [Core Features Implemented](#5-core-features-implemented)
 6. [AI-Powered Features Implemented](#6-ai-powered-features-implemented)
-7. [External Workflow Integration (TeamFlow AI)](#7-external-workflow-integration-teamflow-ai)
-8. [What Makes VYRA Different](#8-what-makes-vyra-different)
-9. [Target Users & Real-World Use Cases](#9-target-users--real-world-use-cases)
-10. [Verified Technology Stack](#10-verified-technology-stack)
-11. [Application Architecture](#11-application-architecture)
-12. [Project Folder Structure & Direct File Links](#12-project-folder-structure--direct-file-links)
-13. [Prerequisites](#13-prerequisites)
-14. [Windows PowerShell Installation Instructions](#14-windows-powershell-installation-instructions)
-15. [Frontend & Backend Startup Commands](#15-frontend--backend-startup-commands)
-16. [Database Setup & Migration Instructions](#16-database-setup--migration-instructions)
-17. [Environment-Variable Configuration](#17-environment-variable-configuration)
-18. [Authentication & Security Architecture](#18-authentication--security-architecture)
-19. [AI Provider & External API Configuration](#19-ai-provider--external-api-configuration)
-20. [Troubleshooting Common Setup Issues](#20-troubleshooting-common-setup-issues)
-21. [Planned Future Improvements](#21-planned-future-improvements)
-22. [Project & Internship Information](#22-project--internship-information)
+7. [Language Bridge (Live Translation & Subtitles)](#7-language-bridge-live-translation--subtitles)
+8. [Campus Connect AI Practical Walkthrough & Projects](#8-campus-connect-ai-practical-walkthrough--projects)
+9. [External Workflow Integration (TeamFlow AI)](#9-external-workflow-integration-teamflow-ai)
+10. [What Makes VYRA Different](#10-what-makes-vyra-different)
+11. [Target Users & Real-World Use Cases](#11-target-users--real-world-use-cases)
+12. [Verified Technology Stack](#12-verified-technology-stack)
+13. [Application Architecture](#13-application-architecture)
+14. [Project Folder Structure & Direct File Links](#14-project-folder-structure--direct-file-links)
+15. [Prerequisites](#15-prerequisites)
+16. [Windows PowerShell Installation Instructions](#16-windows-powershell-installation-instructions)
+17. [Frontend & Backend Startup Commands](#17-frontend--backend-startup-commands)
+18. [Database Setup & Migration Instructions](#18-database-setup--migration-instructions)
+19. [Environment-Variable Configuration](#19-environment-variable-configuration)
+20. [Authentication & Security Architecture](#20-authentication--security-architecture)
+21. [AI Provider & External API Configuration](#21-ai-provider--external-api-configuration)
+22. [Troubleshooting Common Setup Issues](#22-troubleshooting-common-setup-issues)
+23. [Planned Future Improvements](#23-planned-future-improvements)
+24. [Project & Internship Information](#24-project--internship-information)
 
 ---
 
@@ -91,6 +93,12 @@ Conventional video-conferencing tools stop at audio, video, and ephemeral chat:
 - **Real-Time Chat & Private File Vault ([chat.routes.js](./backend/src/routes/chat.routes.js), [files.routes.js](./backend/src/routes/files.routes.js)):**
   - Persistent room chat over REST + Socket.io.
   - 20 MB MIME-allowlisted file uploads stored in private Supabase Storage (`vyra-meeting-assets`) with filename sanitization and 120-second signed download URLs.
+- **Live Language Translation & Subtitles ([LiveSubtitles.js](./frontend/src/components/LiveSubtitles.js), [translation.service.js](./backend/src/services/translation.service.js)):**
+  - Accessible directly from the meeting room controls bar (`Subtitles`), supporting English (`en`), Tamil (`ta`), and Hindi (`hi`) with an extensible language registry ([languages.js](./frontend/src/core/languages.js)).
+  - Uses browser Web Speech API (`SpeechRecognition`) on explicit user action (raw audio is never stored), translates utterances server-side via Google Cloud Translation API v2, custom translation endpoint, Gemini, or OpenAI, displays Original + Translated subtitles + Speaker name + adjustable text size (`sm` / `md` / `lg`), and surfaces explicit `503 TRANSLATION_NOT_CONFIGURED` feedback when keys are missing.
+- **Projects, Task Tracking & Campus Connect AI Practical Walkthrough ([ProjectsPage.js](./frontend/src/pages/ProjectsPage.js), [WalkthroughPage.js](./frontend/src/pages/WalkthroughPage.js), [projects.routes.js](./backend/src/routes/projects.routes.js), [walkthrough.routes.js](./backend/src/routes/walkthrough.routes.js)):**
+  - First-time **Campus Connect AI** guided workflow (Start, Exit/Dismiss, and duplicate-free Restart) backed by real PostgreSQL records (`vyra_projects`, `vyra_project_members`, `vyra_project_tasks`, `walkthrough_progress`) isolated via `is_walkthrough = true`.
+  - Covers project & sample team setup, planning meeting with 4 agenda topics + notes + whiteboard, editable persistent decisions, individual member task assignment, structured summary generation, task progress tracking (`TODO` / `IN_PROGRESS` / `COMPLETED`), follow-up review meeting, and completion actions.
 - **Meeting History & Profile Settings ([history.routes.js](./backend/src/routes/history.routes.js), [profile.routes.js](./backend/src/routes/profile.routes.js), [ProfilePage.js](./frontend/src/pages/ProfilePage.js)):**
   - Full-text client/server search and status filtering across archived meetings, summaries, decisions, files, whiteboard snapshots, and synced TeamFlow tasks.
   - Editable profile details and default mic/camera/transcription consent preferences.
@@ -106,7 +114,39 @@ Conventional video-conferencing tools stop at audio, video, and ephemeral chat:
 
 ---
 
-## 7. External Workflow Integration (TeamFlow AI)
+## 7. Language Bridge (Live Translation & Subtitles)
+
+VYRA enables real-time multilingual collaboration inside live meeting rooms without storing raw audio:
+
+- **Meeting Room Controls & Speech Capture ([LiveSubtitles.js](./frontend/src/components/LiveSubtitles.js), [MeetingRoomPage.js](./frontend/src/pages/MeetingRoomPage.js)):**
+  - Toggle **Subtitles** directly in the meeting room toolbar, choose spoken and display languages (**English**, **Tamil**, **Hindi** via [languages.js](./frontend/src/core/languages.js)), adjust subtitle text size (`Small` / `Medium` / `Large`), and optionally persist translated segments when host transcription is active.
+  - Uses Chrome/Edge Web Speech API (`SpeechRecognition`) strictly on explicit user interaction, coordinates cleanly with [RoomIntelligence.js](./frontend/src/components/RoomIntelligence.js) to prevent microphone conflicts, and displays both **Original speech** and **Translated subtitle** with speaker attribution ([pages.css](./frontend/src/styles/pages.css)).
+- **Backend Translation & Broadcast ([translation.service.js](./backend/src/services/translation.service.js), [intelligence.routes.js](./backend/src/routes/intelligence.routes.js)):**
+  - `POST /api/meetings/:id/translate` and `POST /api/meetings/:id/subtitles` translate utterances server-side using `GOOGLE_TRANSLATE_API_KEY` (Google Cloud Translation v2), `TRANSLATION_API_URL`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` ([env.js](./backend/src/config/env.js)) and broadcast `subtitle:utterance` over Socket.io ([sockets/index.js](./backend/src/sockets/index.js)).
+  - Missing credentials return explicit `503 TRANSLATION_NOT_CONFIGURED` responses rather than simulated subtitles.
+
+---
+
+## 8. Campus Connect AI Practical Walkthrough & Projects
+
+VYRA includes an interactive first-time **Campus Connect AI** practical project simulation alongside persistent **Projects & Tasks** management:
+
+- **First-Time Entry & Isolation ([DashboardPage.js](./frontend/src/pages/DashboardPage.js), [Layout.js](./frontend/src/components/Layout.js), [main.js](./frontend/src/main.js)):**
+  - Surfaces a dismissible **Campus Connect AI** intro banner on `/dashboard` (`walkthrough_progress` status `not_started`) and persistent navigation links to **Projects & Tasks** (`/projects`) and **Campus Connect AI** (`/walkthrough`).
+  - Isolates sample walkthrough projects (`is_walkthrough = true`, unique `(owner_id, walkthrough_key)` index) from production meetings ([dashboard.routes.js](./backend/src/routes/dashboard.routes.js)) and stores sample team roles cleanly in `vyra_project_members` without creating fake `auth.users` ([004_language_and_walkthrough.sql](./supabase/migrations/004_language_and_walkthrough.sql)).
+- **8-Step End-to-End Practical Workflow ([WalkthroughPage.js](./frontend/src/pages/WalkthroughPage.js), [walkthrough.routes.js](./backend/src/routes/walkthrough.routes.js)):**
+  1. **Setup Project & Sample Team** (`POST /api/walkthrough/setup-project`)
+  2. **Conduct Planning Meeting** (`POST /api/walkthrough/planning-meeting`) covering 4 agenda topics (*Student Registration*, *Campus Event Management*, *Student Communication*, *AI-Based Recommendations*) with persistent notes, embedded [Whiteboard.js](./frontend/src/components/Whiteboard.js), and live room link
+  3. **Record Editable Decisions** (`POST /api/meetings/:id/decisions`, `PATCH /api/meetings/:id/decisions/:decisionId`)
+  4. **Assign Individual Team Tasks** (`POST /api/projects/:id/tasks` in [projects.routes.js](./backend/src/routes/projects.routes.js))
+  5. **End Meeting & Generate Grounded Summary** (`POST /api/walkthrough/planning-summary`, viewable in [ReportPage.js](./frontend/src/pages/ReportPage.js))
+  6. **Track & Update Task Progress** (`TODO` / `IN_PROGRESS` / `COMPLETED` in both `/walkthrough` and [ProjectsPage.js](./frontend/src/pages/ProjectsPage.js))
+  7. **Follow-Up Progress Review Meeting** (`POST /api/walkthrough/followup-meeting`)
+  8. **Completion & Restart** without duplicate records (`POST /api/walkthrough/start` with `restart: true`)
+
+---
+
+## 9. External Workflow Integration (TeamFlow AI)
 
 VYRA integrates directly with **TeamFlow AI**'s FastAPI `/api/v1` endpoints (`auth/login/json`, `projects`, `projects/:id/members`, `tasks`) via [teamflow.service.js](./backend/src/services/teamflow.service.js) and [teamflow.routes.js](./backend/src/routes/teamflow.routes.js):
 
@@ -117,7 +157,7 @@ VYRA integrates directly with **TeamFlow AI**'s FastAPI `/api/v1` endpoints (`au
 
 ---
 
-## 8. What Makes VYRA Different
+## 10. What Makes VYRA Different
 
 - **Grounded, Consent-First Intelligence:** Captures explicit participant consent and grounds summaries/decisions/tasks solely in recorded evidence, avoiding silent background recording or unreviewed task creation.
 - **Real Persistence Across Artifacts:** Chats, files, whiteboard strokes/snapshots, notes, summaries, and external TeamFlow task links remain bound together in one searchable meeting report.
@@ -125,7 +165,7 @@ VYRA integrates directly with **TeamFlow AI**'s FastAPI `/api/v1` endpoints (`au
 
 ---
 
-## 9. Target Users & Real-World Use Cases
+## 11. Target Users & Real-World Use Cases
 
 - **Software Engineering Teams:** Run sprint architecture syncs, sketch system diagrams on the whiteboard, confirm decisions, and push approved tasks directly into TeamFlow AI projects.
 - **Product & Project Managers:** Conduct stakeholder reviews with controlled waiting rooms and export structured executive summaries and action items.
@@ -133,7 +173,7 @@ VYRA integrates directly with **TeamFlow AI**'s FastAPI `/api/v1` endpoints (`au
 
 ---
 
-## 10. Verified Technology Stack
+## 12. Verified Technology Stack
 
 | Layer | Technologies Verified in Repository | Source Manifest |
 | :--- | :--- | :--- |
@@ -146,7 +186,7 @@ VYRA integrates directly with **TeamFlow AI**'s FastAPI `/api/v1` endpoints (`au
 
 ---
 
-## 11. Application Architecture
+## 13. Application Architecture
 
 - **Decoupled SPA + API/WebSocket Server:**
   - The Vite SPA ([frontend/src/main.js](./frontend/src/main.js)) handles client-side routing ([router.js](./frontend/src/core/router.js)), Supabase session bootstrapping ([supabase.js](./frontend/src/core/supabase.js)), device previews, WebRTC/LiveKit media ([mediaTransport.js](./frontend/src/core/mediaTransport.js)), and Canvas drawing.
@@ -155,7 +195,7 @@ VYRA integrates directly with **TeamFlow AI**'s FastAPI `/api/v1` endpoints (`au
 
 ---
 
-## 12. Project Folder Structure & Direct File Links
+## 14. Project Folder Structure & Direct File Links
 
 ### Directory Tree
 
@@ -165,21 +205,21 @@ code-alpha-Real-Time-Communication-App/
 │   ├── src/
 │   │   ├── config/          # env.js, supabase.js
 │   │   ├── middleware/      # auth.js, validate.js, rateLimit.js, errorHandler.js
-│   │   ├── routes/          # auth, chat, dashboard, files, health, history, intelligence, meetings, profile, teamflow, whiteboard
-│   │   ├── services/        # ai.service.js, email.service.js, livekit.service.js, meeting.service.js, oauth.service.js, teamflow.service.js
+│   │   ├── routes/          # auth, chat, dashboard, files, health, history, intelligence, meetings, profile, projects, teamflow, walkthrough, whiteboard
+│   │   ├── services/        # ai.service.js, email.service.js, livekit.service.js, meeting.service.js, oauth.service.js, teamflow.service.js, translation.service.js
 │   │   ├── sockets/         # index.js
 │   │   ├── utils/           # crypto.js
 │   │   ├── app.js
 │   │   └── server.js
-│   ├── tests/               # phase1.test.js .. phase6.test.js, auth_whiteboard.test.js
+│   ├── tests/               # phase1.test.js .. phase6.test.js, auth_whiteboard.test.js, language_walkthrough.test.js
 │   ├── .env.example
 │   ├── package.json
 │   └── package-lock.json
 ├── frontend/
 │   ├── src/
-│   │   ├── components/      # Icons.js, Layout.js, Modal.js, RoomChatAndFiles.js, RoomIntelligence.js, Whiteboard.js
-│   │   ├── core/            # api.js, mediaTransport.js, router.js, sanitize.js, socket.js, store.js, supabase.js, toast.js
-│   │   ├── pages/           # Landing, Login, Register, ForgotPassword, ResetPassword, OAuthCallback, Dashboard, CreateJoin, MeetingRoom, Report, History, TeamFlow, Profile
+│   │   ├── components/      # Icons.js, Layout.js, LiveSubtitles.js, Modal.js, RoomChatAndFiles.js, RoomIntelligence.js, Whiteboard.js
+│   │   ├── core/            # api.js, languages.js, mediaTransport.js, router.js, sanitize.js, socket.js, store.js, supabase.js, toast.js
+│   │   ├── pages/           # Landing, Login, Register, ForgotPassword, ResetPassword, OAuthCallback, Dashboard, CreateJoin, MeetingRoom, Projects, Walkthrough, Report, History, TeamFlow, Profile
 │   │   ├── styles/          # tokens.css, base.css, layout.css, components.css, pages.css
 │   │   └── main.js
 │   ├── .env.example
@@ -189,7 +229,7 @@ code-alpha-Real-Time-Communication-App/
 │   ├── vercel.json
 │   └── vite.config.js
 ├── supabase/
-│   ├── migrations/          # 001_vyra_schema.sql, 002_grants.sql, 003_auth_security.sql
+│   ├── migrations/          # 001_vyra_schema.sql, 002_grants.sql, 003_auth_security.sql, 004_language_and_walkthrough.sql
 │   └── README.md
 ├── docs/                    # DEPLOYMENT.md, SECURITY.md
 ├── .gitignore
@@ -203,17 +243,17 @@ code-alpha-Real-Time-Communication-App/
 | :--- | :--- |
 | **Backend Entry & Config** | [server.js](./backend/src/server.js) · [app.js](./backend/src/app.js) · [env.js](./backend/src/config/env.js) · [supabase.js](./backend/src/config/supabase.js) · [crypto.js](./backend/src/utils/crypto.js) |
 | **Backend Middleware** | [auth.js](./backend/src/middleware/auth.js) · [validate.js](./backend/src/middleware/validate.js) · [rateLimit.js](./backend/src/middleware/rateLimit.js) · [errorHandler.js](./backend/src/middleware/errorHandler.js) |
-| **Backend Routes** | [auth.routes.js](./backend/src/routes/auth.routes.js) · [meetings.routes.js](./backend/src/routes/meetings.routes.js) · [whiteboard.routes.js](./backend/src/routes/whiteboard.routes.js) · [chat.routes.js](./backend/src/routes/chat.routes.js) · [files.routes.js](./backend/src/routes/files.routes.js) · [intelligence.routes.js](./backend/src/routes/intelligence.routes.js) · [teamflow.routes.js](./backend/src/routes/teamflow.routes.js) · [dashboard.routes.js](./backend/src/routes/dashboard.routes.js) · [history.routes.js](./backend/src/routes/history.routes.js) · [profile.routes.js](./backend/src/routes/profile.routes.js) · [health.routes.js](./backend/src/routes/health.routes.js) |
-| **Backend Services & Sockets** | [oauth.service.js](./backend/src/services/oauth.service.js) · [email.service.js](./backend/src/services/email.service.js) · [ai.service.js](./backend/src/services/ai.service.js) · [livekit.service.js](./backend/src/services/livekit.service.js) · [meeting.service.js](./backend/src/services/meeting.service.js) · [teamflow.service.js](./backend/src/services/teamflow.service.js) · [sockets/index.js](./backend/src/sockets/index.js) |
-| **Backend Tests** | [phase1.test.js](./backend/tests/phase1.test.js) · [phase2.test.js](./backend/tests/phase2.test.js) · [phase3.test.js](./backend/tests/phase3.test.js) · [phase4.test.js](./backend/tests/phase4.test.js) · [phase5.test.js](./backend/tests/phase5.test.js) · [phase6.test.js](./backend/tests/phase6.test.js) · [auth_whiteboard.test.js](./backend/tests/auth_whiteboard.test.js) |
-| **Frontend Core** | [index.html](./frontend/index.html) · [main.js](./frontend/src/main.js) · [router.js](./frontend/src/core/router.js) · [api.js](./frontend/src/core/api.js) · [supabase.js](./frontend/src/core/supabase.js) · [socket.js](./frontend/src/core/socket.js) · [store.js](./frontend/src/core/store.js) · [mediaTransport.js](./frontend/src/core/mediaTransport.js) · [sanitize.js](./frontend/src/core/sanitize.js) · [toast.js](./frontend/src/core/toast.js) |
-| **Frontend Pages** | [LandingPage.js](./frontend/src/pages/LandingPage.js) · [LoginPage.js](./frontend/src/pages/LoginPage.js) · [RegisterPage.js](./frontend/src/pages/RegisterPage.js) · [ForgotPasswordPage.js](./frontend/src/pages/ForgotPasswordPage.js) · [ResetPasswordPage.js](./frontend/src/pages/ResetPasswordPage.js) · [OAuthCallbackPage.js](./frontend/src/pages/OAuthCallbackPage.js) · [DashboardPage.js](./frontend/src/pages/DashboardPage.js) · [CreateJoinPage.js](./frontend/src/pages/CreateJoinPage.js) · [MeetingRoomPage.js](./frontend/src/pages/MeetingRoomPage.js) · [ReportPage.js](./frontend/src/pages/ReportPage.js) · [HistoryPage.js](./frontend/src/pages/HistoryPage.js) · [TeamFlowPage.js](./frontend/src/pages/TeamFlowPage.js) · [ProfilePage.js](./frontend/src/pages/ProfilePage.js) |
-| **Frontend Components & CSS** | [Layout.js](./frontend/src/components/Layout.js) · [Whiteboard.js](./frontend/src/components/Whiteboard.js) · [RoomChatAndFiles.js](./frontend/src/components/RoomChatAndFiles.js) · [RoomIntelligence.js](./frontend/src/components/RoomIntelligence.js) · [Modal.js](./frontend/src/components/Modal.js) · [Icons.js](./frontend/src/components/Icons.js) · [tokens.css](./frontend/src/styles/tokens.css) · [base.css](./frontend/src/styles/base.css) · [layout.css](./frontend/src/styles/layout.css) · [components.css](./frontend/src/styles/components.css) · [pages.css](./frontend/src/styles/pages.css) |
-| **Database, Docs & Deploy** | [001_vyra_schema.sql](./supabase/migrations/001_vyra_schema.sql) · [002_grants.sql](./supabase/migrations/002_grants.sql) · [003_auth_security.sql](./supabase/migrations/003_auth_security.sql) · [supabase/README.md](./supabase/README.md) · [DEPLOYMENT.md](./docs/DEPLOYMENT.md) · [SECURITY.md](./docs/SECURITY.md) · [render.yaml](./render.yaml) · [vercel.json](./frontend/vercel.json) · [vite.config.js](./frontend/vite.config.js) · [.gitignore](./.gitignore) |
+| **Backend Routes** | [auth.routes.js](./backend/src/routes/auth.routes.js) · [meetings.routes.js](./backend/src/routes/meetings.routes.js) · [whiteboard.routes.js](./backend/src/routes/whiteboard.routes.js) · [chat.routes.js](./backend/src/routes/chat.routes.js) · [files.routes.js](./backend/src/routes/files.routes.js) · [intelligence.routes.js](./backend/src/routes/intelligence.routes.js) · [projects.routes.js](./backend/src/routes/projects.routes.js) · [walkthrough.routes.js](./backend/src/routes/walkthrough.routes.js) · [teamflow.routes.js](./backend/src/routes/teamflow.routes.js) · [dashboard.routes.js](./backend/src/routes/dashboard.routes.js) · [history.routes.js](./backend/src/routes/history.routes.js) · [profile.routes.js](./backend/src/routes/profile.routes.js) · [health.routes.js](./backend/src/routes/health.routes.js) |
+| **Backend Services & Sockets** | [oauth.service.js](./backend/src/services/oauth.service.js) · [email.service.js](./backend/src/services/email.service.js) · [ai.service.js](./backend/src/services/ai.service.js) · [translation.service.js](./backend/src/services/translation.service.js) · [livekit.service.js](./backend/src/services/livekit.service.js) · [meeting.service.js](./backend/src/services/meeting.service.js) · [teamflow.service.js](./backend/src/services/teamflow.service.js) · [sockets/index.js](./backend/src/sockets/index.js) |
+| **Backend Tests** | [phase1.test.js](./backend/tests/phase1.test.js) · [phase2.test.js](./backend/tests/phase2.test.js) · [phase3.test.js](./backend/tests/phase3.test.js) · [phase4.test.js](./backend/tests/phase4.test.js) · [phase5.test.js](./backend/tests/phase5.test.js) · [phase6.test.js](./backend/tests/phase6.test.js) · [auth_whiteboard.test.js](./backend/tests/auth_whiteboard.test.js) · [language_walkthrough.test.js](./backend/tests/language_walkthrough.test.js) |
+| **Frontend Core** | [index.html](./frontend/index.html) · [main.js](./frontend/src/main.js) · [router.js](./frontend/src/core/router.js) · [api.js](./frontend/src/core/api.js) · [languages.js](./frontend/src/core/languages.js) · [supabase.js](./frontend/src/core/supabase.js) · [socket.js](./frontend/src/core/socket.js) · [store.js](./frontend/src/core/store.js) · [mediaTransport.js](./frontend/src/core/mediaTransport.js) · [sanitize.js](./frontend/src/core/sanitize.js) · [toast.js](./frontend/src/core/toast.js) |
+| **Frontend Pages** | [LandingPage.js](./frontend/src/pages/LandingPage.js) · [LoginPage.js](./frontend/src/pages/LoginPage.js) · [RegisterPage.js](./frontend/src/pages/RegisterPage.js) · [ForgotPasswordPage.js](./frontend/src/pages/ForgotPasswordPage.js) · [ResetPasswordPage.js](./frontend/src/pages/ResetPasswordPage.js) · [OAuthCallbackPage.js](./frontend/src/pages/OAuthCallbackPage.js) · [DashboardPage.js](./frontend/src/pages/DashboardPage.js) · [CreateJoinPage.js](./frontend/src/pages/CreateJoinPage.js) · [MeetingRoomPage.js](./frontend/src/pages/MeetingRoomPage.js) · [ProjectsPage.js](./frontend/src/pages/ProjectsPage.js) · [WalkthroughPage.js](./frontend/src/pages/WalkthroughPage.js) · [ReportPage.js](./frontend/src/pages/ReportPage.js) · [HistoryPage.js](./frontend/src/pages/HistoryPage.js) · [TeamFlowPage.js](./frontend/src/pages/TeamFlowPage.js) · [ProfilePage.js](./frontend/src/pages/ProfilePage.js) |
+| **Frontend Components & CSS** | [Layout.js](./frontend/src/components/Layout.js) · [Whiteboard.js](./frontend/src/components/Whiteboard.js) · [LiveSubtitles.js](./frontend/src/components/LiveSubtitles.js) · [RoomChatAndFiles.js](./frontend/src/components/RoomChatAndFiles.js) · [RoomIntelligence.js](./frontend/src/components/RoomIntelligence.js) · [Modal.js](./frontend/src/components/Modal.js) · [Icons.js](./frontend/src/components/Icons.js) · [tokens.css](./frontend/src/styles/tokens.css) · [base.css](./frontend/src/styles/base.css) · [layout.css](./frontend/src/styles/layout.css) · [components.css](./frontend/src/styles/components.css) · [pages.css](./frontend/src/styles/pages.css) |
+| **Database, Docs & Deploy** | [001_vyra_schema.sql](./supabase/migrations/001_vyra_schema.sql) · [002_grants.sql](./supabase/migrations/002_grants.sql) · [003_auth_security.sql](./supabase/migrations/003_auth_security.sql) · [004_language_and_walkthrough.sql](./supabase/migrations/004_language_and_walkthrough.sql) · [supabase/README.md](./supabase/README.md) · [DEPLOYMENT.md](./docs/DEPLOYMENT.md) · [SECURITY.md](./docs/SECURITY.md) · [render.yaml](./render.yaml) · [vercel.json](./frontend/vercel.json) · [vite.config.js](./frontend/vite.config.js) · [.gitignore](./.gitignore) |
 
 ---
 
-## 13. Prerequisites
+## 15. Prerequisites
 
 - **Node.js:** `>= 20.0.0` and `npm`
 - **Supabase Project:** Free or paid project at [supabase.com](https://supabase.com)
@@ -226,7 +266,7 @@ code-alpha-Real-Time-Communication-App/
 
 ---
 
-## 14. Windows PowerShell Installation Instructions
+## 16. Windows PowerShell Installation Instructions
 
 ```powershell
 # 1. Clone and enter the repository
@@ -245,7 +285,7 @@ Copy-Item .env.example .env
 
 ---
 
-## 15. Frontend & Backend Startup Commands
+## 17. Frontend & Backend Startup Commands
 
 Open two PowerShell terminals from the repository root:
 
@@ -265,17 +305,18 @@ npm.cmd run dev
 
 ---
 
-## 16. Database Setup & Migration Instructions
+## 18. Database Setup & Migration Instructions
 
 Open your **Supabase Dashboard → SQL Editor** and execute the three migration files in order (see [supabase/README.md](./supabase/README.md)):
 
 1. [001_vyra_schema.sql](./supabase/migrations/001_vyra_schema.sql) — creates all core tables (`profiles`, `meetings`, `meeting_participants`, `meeting_invitations`, `chat_messages`, `shared_files`, `whiteboard_sessions`, `transcript_segments`, `meeting_notes`, `meeting_summaries`, `meeting_decisions`, `action_items`, `teamflow_connections`, `external_task_references`), RLS policies, `is_meeting_member()`, `handle_new_user()`, and the private `vyra-meeting-assets` Storage bucket.
 2. [002_grants.sql](./supabase/migrations/002_grants.sql) — ensures `service_role` / `authenticated` schema privileges and revokes direct client `SELECT` on `teamflow_connections.encrypted_access_token`.
 3. [003_auth_security.sql](./supabase/migrations/003_auth_security.sql) — creates `public.password_reset_tokens` (service-role only) and updates `handle_new_user()` for Google OAuth metadata (`name`, `avatar_url`, `picture`).
+4. [004_language_and_walkthrough.sql](./supabase/migrations/004_language_and_walkthrough.sql) — adds `vyra_projects`, `vyra_project_members`, `vyra_project_tasks`, `walkthrough_progress`, unique walkthrough isolation index, `transcript_segments` language columns, `meeting_decisions` ownership/date columns, and RLS/grants.
 
 ---
 
-## 17. Environment-Variable Configuration
+## 19. Environment-Variable Configuration
 
 ### Backend (`backend/.env` — never commit `.env`)
 See [backend/.env.example](./backend/.env.example) for all keys and placeholder formats:
@@ -286,7 +327,7 @@ See [backend/.env.example](./backend/.env.example) for all keys and placeholder 
 - **Google OAuth:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
 - **Email Delivery:** `EMAIL_PROVIDER` (`resend` or `smtp`), `EMAIL_FROM`, `RESEND_API_KEY` or (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`), `PASSWORD_RESET_TOKEN_TTL_MINUTES`
 - **Media (Optional):** `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`
-- **AI & TeamFlow (Optional):** `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `TEAMFLOW_DEFAULT_BASE_URL`
+- **AI, Translation & TeamFlow (Optional):** `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `GOOGLE_TRANSLATE_API_KEY`, `TRANSLATION_API_URL`, `TRANSLATION_API_KEY`, `TEAMFLOW_DEFAULT_BASE_URL`
 
 ### Frontend (`frontend/.env`)
 See [frontend/.env.example](./frontend/.env.example):
@@ -295,7 +336,7 @@ See [frontend/.env.example](./frontend/.env.example):
 
 ---
 
-## 18. Authentication & Security Architecture
+## 20. Authentication & Security Architecture
 
 - **Server-Side JWT Verification:** Protected routes and Socket.io connections verify Supabase Bearer JWTs via `supabaseAdmin.auth.getUser(token)` ([auth.js](./backend/src/middleware/auth.js)).
 - **PostgreSQL Row Level Security:** Tables restrict client access via `auth.uid()` and `public.is_meeting_member()` ([001_vyra_schema.sql](./supabase/migrations/001_vyra_schema.sql)).
@@ -305,7 +346,7 @@ See [frontend/.env.example](./frontend/.env.example):
 
 ---
 
-## 19. AI Provider & External API Configuration
+## 21. AI Provider & External API Configuration
 
 - **AI Intelligence:** Set `AI_PROVIDER=gemini` with `GEMINI_API_KEY` (or `AI_PROVIDER=openai` with `OPENAI_API_KEY`). Without keys, VYRA uses `buildExtractiveFallback()` ([ai.service.js](./backend/src/services/ai.service.js)).
 - **Google Cloud Console & Email Setup:** Follow step-by-step instructions in [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
@@ -322,7 +363,7 @@ See [frontend/.env.example](./frontend/.env.example):
 
 ---
 
-## 20. Troubleshooting Common Setup Issues
+## 22. Troubleshooting Common Setup Issues
 
 - **`EMAIL_NOT_CONFIGURED` (503) on Forgot Password:** Set `RESEND_API_KEY` + `EMAIL_FROM` or `SMTP_HOST` + `SMTP_USER` + `SMTP_PASS` + `EMAIL_FROM` in `backend/.env` and restart the backend ([email.service.js](./backend/src/services/email.service.js)).
 - **`MIGRATION_REQUIRED` (503) on Forgot Password:** Run [003_auth_security.sql](./supabase/migrations/003_auth_security.sql) in the Supabase SQL Editor.
@@ -332,7 +373,7 @@ See [frontend/.env.example](./frontend/.env.example):
 
 ---
 
-## 21. Planned Future Improvements
+## 23. Planned Future Improvements
 
 - *(Planned)* Persistent standalone personal whiteboards outside meeting rooms.
 - *(Planned)* Automated meeting recording storage and server-side Whisper transcription pipeline beyond browser Web Speech API.
@@ -340,6 +381,6 @@ See [frontend/.env.example](./frontend/.env.example):
 
 ---
 
-## 22. Project & Internship Information
+## 24. Project & Internship Information
 
 Developed as part of the **CodeAlpha Full Stack Development Internship** (`code-alpha-Real-Time-Communication-App`).

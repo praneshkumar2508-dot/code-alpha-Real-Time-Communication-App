@@ -83,6 +83,11 @@ export const env = {
   openaiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
   openaiModel: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
 
+  // Live Translation (Google Cloud Translate v2, LibreTranslate/custom endpoint, or Gemini/OpenAI fallback)
+  googleTranslateApiKey: (process.env.GOOGLE_TRANSLATE_API_KEY || '').trim(),
+  translationApiUrl: normalizeUrl(process.env.TRANSLATION_API_URL || ''),
+  translationApiKey: (process.env.TRANSLATION_API_KEY || '').trim(),
+
   teamflowDefaultBaseUrl: (process.env.TEAMFLOW_DEFAULT_BASE_URL || 'http://127.0.0.1:8000').trim()
 };
 
@@ -178,6 +183,9 @@ export function getCapabilityStatus() {
       env.geminiApiKey ||
       env.openaiApiKey
   );
+  const translationConfigured = Boolean(
+    env.googleTranslateApiKey || env.translationApiUrl || env.geminiApiKey || env.openaiApiKey
+  );
 
   return {
     supabaseConfigured,
@@ -185,6 +193,7 @@ export function getCapabilityStatus() {
     emailConfigured,
     livekitConfigured,
     aiConfigured,
+    translationConfigured,
     mediaMode: livekitConfigured ? 'livekit-sfu' : 'webrtc-signaling-fallback'
   };
 }

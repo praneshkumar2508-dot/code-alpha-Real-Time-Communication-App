@@ -2,6 +2,7 @@ import { icon } from '../components/Icons.js';
 import { apiRequest } from '../core/api.js';
 import { escapeHtml, formatDateTime, formatDuration } from '../core/sanitize.js';
 import { getState } from '../core/store.js';
+import { showToast } from '../core/toast.js';
 
 export function renderDashboardPage({ navigate }) {
   const { profile, user } = getState();
@@ -35,11 +36,32 @@ export function renderDashboardPage({ navigate }) {
       if (!container) return;
 
       try {
-        const data = await apiRequest('/api/dashboard');
+        const [data, wtState] = await Promise.all([
+          apiRequest('/api/dashboard'),
+          apiRequest('/api/walkthrough/state').catch(() => null)
+        ]);
         container.setAttribute('aria-busy', 'false');
         const { stats, upcomingMeetings, recentMeetings, pendingInvitations, teamflowConnection } = data;
+        const wtStatus = wtState?.progress?.status || null;
 
         container.innerHTML = `
+          ${
+            wtStatus === 'not_started'
+              ? `<section class="walkthrough-banner" id="dash-wt-banner" aria-label="Campus Connect AI Walkthrough">
+                  <div>
+                    <span class="badge badge-accent" style="margin-bottom: 0.3rem;">First-Time Practical Guide</span>
+                    <h2 style="font-size: 1.05rem;">Campus Connect AI — End-to-End Practical Walkthrough</h2>
+                    <p class="text-secondary" style="font-size: 0.88rem; margin-top: 0.2rem; max-width: 68ch;">
+                      Run a realistic planning meeting, record decisions, assign individual tasks, generate a meeting summary, and track progress in an isolated sample project.
+                    </p>
+                  </div>
+                  <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" id="dash-start-wt">${icon('compass', 15)} Start Walkthrough</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="dash-dismiss-wt">Exit</button>
+                  </div>
+                </section>`
+              : ''
+          }
           <div class="stats-grid">
             <article class="card stat-card">
               <span class="text-muted" style="font-size: 0.85rem;">Total Meetings</span>
@@ -140,6 +162,8 @@ export function renderDashboardPage({ navigate }) {
                   <a href="/meetings?tab=create" class="btn btn-primary" data-link>${icon('video', 16)} Create Instant Meeting</a>
                   <a href="/meetings?tab=schedule" class="btn btn-secondary" data-link>${icon('calendar', 16)} Schedule Meeting</a>
                   <a href="/meetings?tab=join" class="btn btn-secondary" data-link>${icon('link', 16)} Join by Code or Link</a>
+                  <a href="/projects" class="btn btn-secondary" data-link>${icon('folder', 16)} Projects &amp; Tasks</a>
+                  <a href="/walkthrough" class="btn btn-secondary" data-link>${icon('compass', 16)} ${wtStatus === 'completed' ? 'Restart Campus Connect AI' : wtStatus === 'in_progress' ? 'Resume Campus Connect AI' : 'Campus Connect AI Walkthrough'}</a>
                   <a href="/history" class="btn btn-secondary" data-link>${icon('history', 16)} View Meeting History</a>
                   <a href="/teamflow" class="btn btn-secondary" data-link>${icon('layers', 16)} ${teamflowConnection?.status === 'connected' ? 'Manage TeamFlow AI' : 'Connect TeamFlow AI'}</a>
                 </div>
@@ -189,6 +213,22 @@ export function renderDashboardPage({ navigate }) {
             </aside>
           </div>
         `;
+
+        document.getElementById('dash-start-wt')?.addEventListener('click', async (ev) => {
+          ev.currentTarget.disabled = true;
+          try {
+            await apiRequest('/api/walkthrough/start', { method: 'POST', body: { restart: false } });
+            navigate('/walkthrough');
+          } catch (err) {
+            showToast(err.message, 'error');
+            ev.currentTarget.disabled = false;
+          }
+        });
+
+        document.getElementById('dash-dismiss-wt')?.addEventListener('click', async () => {
+          await apiRequest('/api/walkthrough/dismiss', { method: 'POST' }).catch(() => {});
+          document.getElementById('dash-wt-banner')?.remove();
+        });
       } catch (err) {
         container.setAttribute('aria-busy', 'false');
         container.innerHTML = `

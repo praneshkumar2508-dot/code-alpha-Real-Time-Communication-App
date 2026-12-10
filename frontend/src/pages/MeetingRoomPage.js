@@ -1,4 +1,5 @@
 import { icon } from '../components/Icons.js';
+import { mountLiveSubtitles } from '../components/LiveSubtitles.js';
 import { openModal } from '../components/Modal.js';
 import { mountRoomChat, mountRoomFiles } from '../components/RoomChatAndFiles.js';
 import { mountRoomIntelligence } from '../components/RoomIntelligence.js';
@@ -53,6 +54,10 @@ export function renderMeetingRoomPage({ params, navigate }) {
 
             <section id="whiteboard-container" class="whiteboard-stage" hidden aria-label="Collaborative Whiteboard"></section>
 
+            <section id="subtitles-bar-container" hidden aria-label="Live Subtitles & Language Bridge"></section>
+
+            <div id="subtitle-stage-overlay" class="subtitle-overlay" hidden aria-live="polite"></div>
+
             <section class="video-grid" id="video-grid" aria-label="Participant video feeds">
               <div class="card" id="room-loading-card">
                 <p class="text-secondary">Initializing media devices and signaling...</p>
@@ -79,6 +84,7 @@ export function renderMeetingRoomPage({ params, navigate }) {
           <button type="button" class="ctrl-btn" id="btn-cam" aria-pressed="true">${icon('video', 16)} Camera On</button>
           <button type="button" class="ctrl-btn" id="btn-screen" aria-pressed="false">${icon('monitor', 16)} Share Screen</button>
           <button type="button" class="ctrl-btn" id="btn-wb" aria-pressed="false">${icon('penTool', 16)} Whiteboard</button>
+          <button type="button" class="ctrl-btn" id="btn-subtitles" aria-pressed="false">${icon('globe', 16)} Subtitles</button>
           <button type="button" class="ctrl-btn is-active" id="btn-drawer" aria-pressed="true">${icon('users', 16)} Sidebar</button>
           <button type="button" class="ctrl-btn is-muted" id="btn-leave">${icon('phoneOff', 16)} Leave</button>
           <button type="button" class="btn btn-danger btn-sm" id="btn-end-meeting" hidden>End Meeting</button>
@@ -99,6 +105,7 @@ export function renderMeetingRoomPage({ params, navigate }) {
       let camOn = lobbyPrefs.camOn !== false;
       let screenSharing = false;
       let whiteboardOpen = false;
+      let subtitlesOpen = false;
       let drawerOpen = true;
 
       let localStream = null;
@@ -106,6 +113,7 @@ export function renderMeetingRoomPage({ params, navigate }) {
       let transport = null;
       let meetingData = null;
       let wbController = null;
+      let subtitlesController = null;
       let timerInterval = null;
       let activeSpeakers = new Set();
       let roomParticipants = [];
@@ -121,8 +129,11 @@ export function renderMeetingRoomPage({ params, navigate }) {
       const btnCam = document.getElementById('btn-cam');
       const btnScreen = document.getElementById('btn-screen');
       const btnWb = document.getElementById('btn-wb');
+      const btnSubtitles = document.getElementById('btn-subtitles');
       const btnDrawer = document.getElementById('btn-drawer');
       const wbContainer = document.getElementById('whiteboard-container');
+      const subtitlesBarContainer = document.getElementById('subtitles-bar-container');
+      const subtitleStageOverlay = document.getElementById('subtitle-stage-overlay');
 
       const ensureWhiteboardMounted = () => {
         if (!wbController && wbContainer) {
@@ -134,6 +145,19 @@ export function renderMeetingRoomPage({ params, navigate }) {
           cleanups.push(() => wbController?.destroy());
         }
         return wbController;
+      };
+
+      const ensureSubtitlesMounted = () => {
+        if (!subtitlesController && subtitlesBarContainer && subtitleStageOverlay) {
+          subtitlesController = mountLiveSubtitles({
+            container: subtitlesBarContainer,
+            overlayEl: subtitleStageOverlay,
+            meetingId,
+            socket
+          });
+          cleanups.push(() => subtitlesController?.destroy());
+        }
+        return subtitlesController;
       };
 
       const updateConnectionBadge = (stateText) => {
@@ -369,6 +393,18 @@ export function renderMeetingRoomPage({ params, navigate }) {
         }
       });
 
+      btnSubtitles?.addEventListener('click', () => {
+        const ctrl = ensureSubtitlesMounted();
+        subtitlesOpen = !subtitlesOpen;
+        subtitlesBarContainer.hidden = !subtitlesOpen;
+        btnSubtitles.setAttribute('aria-pressed', String(subtitlesOpen));
+        btnSubtitles.className = `ctrl-btn ${subtitlesOpen ? 'is-active' : ''}`;
+        ctrl?.setEnabled?.(subtitlesOpen);
+        if (subtitlesOpen) {
+          subtitlesBarContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
       try {
         await refreshMeetingDetails();
         if (meetingData.meeting.status === 'ended') {
@@ -377,8 +413,9 @@ export function renderMeetingRoomPage({ params, navigate }) {
           return;
         }
 
-        // Mount whiteboard as soon as room authorization succeeds
+        // Mount whiteboard and subtitles as soon as room authorization succeeds
         ensureWhiteboardMounted();
+        ensureSubtitlesMounted();
 
         // Acquire local media gracefully (fallback to audio-only or listen-only if denied)
         if (navigator.mediaDevices?.getUserMedia) {
@@ -493,8 +530,9 @@ export function renderMeetingRoomPage({ params, navigate }) {
         socket.on('disconnect', () => updateConnectionBadge('reconnecting'));
         socket.on('connect', () => updateConnectionBadge('connected'));
 
-        // Attach live Socket.io channel to Whiteboard & mount sidebar tools
+        // Attach live Socket.io channel to Whiteboard & Subtitles & mount sidebar tools
         ensureWhiteboardMounted()?.attachSocket(socket);
+        ensureSubtitlesMounted()?.attachSocket(socket);
         cleanups.push(
           mountRoomChat({
             panel: document.getElementById('drawer-panel-chat'),
