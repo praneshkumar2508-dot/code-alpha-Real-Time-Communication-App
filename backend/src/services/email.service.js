@@ -37,6 +37,9 @@ function getSmtpTransporter() {
       host: env.smtpHost,
       port: env.smtpPort,
       secure: env.smtpSecure,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
       auth: {
         user: env.smtpUser,
         pass: env.smtpPass
@@ -48,20 +51,26 @@ function getSmtpTransporter() {
 }
 
 async function sendViaResend({ to, subject, html, text }) {
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.resendApiKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      from: env.emailFrom,
-      to: [to],
-      subject,
-      html,
-      text
-    })
-  });
+  let response;
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.resendApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        from: env.emailFrom,
+        to: [to],
+        subject,
+        html,
+        text
+      })
+    });
+  } catch (err) {
+    throw new HttpError(502, 'EMAIL_DELIVERY_FAILED', `Resend API request failed: ${err.message}`);
+  }
 
   if (!response.ok) {
     const errBody = await response.text().catch(() => '');
@@ -86,7 +95,14 @@ async function sendViaSmtp({ to, subject, html, text }) {
       text
     });
   } catch (err) {
-    throw new HttpError(502, 'EMAIL_DELIVERY_FAILED', `SMTP email delivery failed: ${err.message}`);
+    const isTimeout = /timeout|ETIMEDOUT/i.test(err?.message || err?.code || '');
+    throw new HttpError(
+      502,
+      'EMAIL_DELIVERY_FAILED',
+      isTimeout
+        ? 'SMTP connection timed out (Render Free instances block outbound SMTP ports 465/587). Set EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM in Render Environment.'
+        : `SMTP email delivery failed: ${err.message}`
+    );
   }
 }
 
